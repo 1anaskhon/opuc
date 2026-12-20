@@ -1,0 +1,60 @@
+name: Build ALGORA APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repositoryni yuklash
+        uses: actions/checkout@v4
+
+      - name: Node.js o'rnatish
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Java o'rnatish
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK sozlash
+        uses: android-actions/setup-android@v3
+
+      - name: Web fayllarni tayyorlash
+        run: |
+          mkdir -p www
+          cp index.html style.css app.js www/
+          cp lesson.js www/
+          sed -i 's/lessons\.js/lesson.js/g' www/index.html
+
+      - name: npm paketlarini o'rnatish
+        run: npm install
+
+      - name: Android loyihasini yaratish
+        run: npx cap add android
+
+      - name: Android fayllarini sinxronlash
+        run: npx cap sync android
+
+      - name: APK yig'ish
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK faylini saqlash
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALGORA-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
